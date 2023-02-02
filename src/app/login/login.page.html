@@ -1,0 +1,37 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title></ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-img src="../assets/IgniteLogo.png"></ion-img>
+  <form [formGroup]="PersonalForm">
+    <ion-item>
+      <ion-label position="floating">Meter Number</ion-label>
+      <ion-input [(ngModel)]="meternumber" name="email" type="tel" formControlName="MeterNum"></ion-input>
+    </ion-item>
+    
+    <ion-item>
+       <ion-label position="floating">Pin</ion-label>
+       <ion-input [(ngModel)]="pin" name="password" type="tel" formControlName="Pin"></ion-input>
+    </ion-item>
+
+    <ion-item>
+      <ion-label position="floating">Cell</ion-label>
+      <ion-input [(ngModel)]="cell" name="password" type="tel" formControlName="Cell"></ion-input>
+   </ion-item>
+  </form>
+<br>
+<br>
+<br>
+<br>
+
+    <div class="background">
+</div>
+</ion-content>
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="full" style="--background:blue" (click)="CheckIfIgniteMeter()" [disabled]="!PersonalForm.valid">Login</ion-button>
+  </ion-toolbar>
+</ion-footer>

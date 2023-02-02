@@ -1,0 +1,33 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="previousUrl"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Vending History</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-img src="../assets/IgniteLogo.png"></ion-img>
+
+  <ion-list>
+    <ion-item>
+      <ion-label position="floating">Meter Number : </ion-label>
+      <ion-input [(ngModel)]="MeterNum" type="tel" maxlength="11" (ngModelChange) ="doSomething(MeterNum)"></ion-input>
+    </ion-item>
+  </ion-list>
+
+  <ion-card *ngFor="let card of SpecialsList" color="success">
+    <ion-card-header>
+      <ion-card-title>{{card.creditToken}}</ion-card-title>
+      <ion-card-subtitle>{{card.responseDateTime}}</ion-card-subtitle>
+    </ion-card-header>
+        <ion-card-content>
+          <ion-item >
+            <ion-label position="floating" class="Test2">Credit Token : {{card.units}} units</ion-label>
+            <ion-label position="floating" class="Test2">Meter Number : {{card.meterNumber}}</ion-label>
+            <ion-label position="floating" class="Test2">card.creditToken</ion-label>
+          </ion-item>
+        </ion-card-content>
+  </ion-card>
+</ion-content>

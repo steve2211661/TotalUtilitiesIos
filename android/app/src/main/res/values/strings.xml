@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ignite Mobile</string>
+    <string name="title_activity_main">Ignite Mobile</string>
+    <string name="package_name">ignite1.co.za</string>
+    <string name="custom_url_scheme">ignite1.co.za</string>
+</resources>
