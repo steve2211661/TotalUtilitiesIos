@@ -42,7 +42,7 @@ export class AppComponent {
   //public labels = ['Electricity', 'Water'];
   constructor(public alertController: AlertController,private router : Router,private sqlite: SQLite)
   {
-    //this.GetUserRightsInfo();
+    this.GetUserRightsInfo();
   }
 
   initializeApp() {

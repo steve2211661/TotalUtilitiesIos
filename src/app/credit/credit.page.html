@@ -13,7 +13,7 @@
     <ion-card-content>
       <ion-item >
         <ion-label position="floating" class="Test2">Credit Token : {{kwh}}</ion-label>
-        <ion-input [(ngModel)]="Token" type="tel" class="Test"></ion-input>
+        <ion-input [(ngModel)]="Token" type="tel" class="Test" [readonly]="true"></ion-input>
       </ion-item>
     </ion-card-content>
   </ion-card>
@@ -60,7 +60,7 @@
 
 <ion-footer>
   <ion-toolbar>
-    <ion-button expand="full" style="--background:blue" (click)="BasicShare()" [disabled]="gotResponse"><ion-icon name="share"></ion-icon>Share</ion-button>
+    <ion-button [hidden]="TokenFailed" expand="full" style="--background:blue" (click)="RegenToken()" [disabled]="RegenerateToken"><ion-icon name="share"></ion-icon>Regenerate Token</ion-button>
     <ion-button expand="full" style="--background:blue" (click)="CheckIfIgniteMeter()" [disabled]="!PersonalForm.valid">Confirm</ion-button>
   </ion-toolbar>
 </ion-footer>

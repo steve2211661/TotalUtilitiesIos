@@ -3,9 +3,11 @@ import { AlertController } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
-import { Share } from '@capacitor/share';
+//import { Share } from '@capacitor/share';
 import { SocialSharing } from '@ionic-native/social-sharing/ngx';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
+import { App } from '@capacitor/app'
+
 
 @Component({
   selector: 'app-login',
@@ -20,29 +22,135 @@ export class LoginPage implements OnInit {
   pin:any;
   cell:any;
   watermeterno:any;
+  LocalAppVersion:any;
+  MinAppVersion:any;
+  
   public PersonalForm: FormGroup;
+  
 constructor(public alertController: AlertController,public httpClient: HttpClient,private router: Router,private sqlite: SQLite,private socialSharing: SocialSharing,public formBuilder: FormBuilder)
 {
   this.CreateResourceTable(); 
-  //this.CreateUserTable();
-  //this.GetUserInfo();
   this.CreateTenantLoginTable();
   this.Validation();
+  this.CreateTokenTable();
+
+  //this.CreateUserTable();
+  //this.GetUserInfo();
+
   //this.CreateUserRightsTable();
   //this.CreateMessageTable();
   //this.CreateRegionsTable();
+  this.CheckMobileAppVersion();
   
 }
+
+async CheckMobileAppVersion()
+{
+  console.log("CheckMobileAppVersion");
+  const { version } = await App.getInfo();
+  console.log('Version: ' + version);
+  this.GetMinAppVersion(version);
+}
+
+GetMinAppVersion(version:any)
+{
+  try
+  {
+    //console.log("GetMeterInfo");
+    this.ClearCredit = this.httpClient.get("http://services.webvend.co.za/MobileAppService/api/MobileAppVersion?ID=1");
+    this.ClearCredit.subscribe((data) => 
+    {
+      this.LocalClearCredit = Object.values(data);
+      var stringifiedData = JSON.stringify(data);
+      var parsedData = JSON.parse(stringifiedData);
+      //this.localUser = data;
+      //console.log('my data constructor: ', data);
+
+      //console.log(this.LocalClearCredit);
+      //console.log(stringifiedData);
+      //console.log(parsedData);
+
+      //console.log("Meter Info");
+
+      var qp = []
+      for (var i of parsedData)
+      {
+        //qp.push(i.quantity_produced);
+        //console.log(i);
+        //console.log(i.unitMeterNumber);
+        //console.log(i.waterMeterNumber);
+        console.log("MinAppVersion : "+i.minAndroidVersion);
+        if(version<i.minAndroidVersion)
+        {
+          console.log("App is not compatible appversion is lower than min version");
+          this.router.navigateByUrl("/incompatible-app-version")
+        }
+
+      } 
+    });
+  }
+  catch(e)
+  {
+    //console.log('Error Clearing Credit : '+e)
+  }
+}
+
+
+CreateTokenTable()
+{
+ this.sqlite.create({
+   name: 'data.db',
+   location: 'default'
+   })
+   .then((db: SQLiteObject) => {
+
+     db.executeSql('create table if not exists TokenHistory(Resource TEXT NOT NULL PRIMARY KEY,MeterNo Text,Currency Text,Guid Text,TokenMade Text)', [])
+       .then(() => console.log('Token History Table Created'))
+       this.InsertIntoWaterTokenHistory();
+       this.InsertIntoElectricityTokenHistory();
+
+   })
+   .catch(e => console.log("Error CreateTokenTable"));
+}
+
+InsertIntoWaterTokenHistory()
+{
+ this.sqlite.create({
+   name: 'data.db',
+   location: 'default'
+   })
+   .then((db: SQLiteObject) => {
+
+     db.executeSql("insert into TokenHistory(Resource) values ('Water')", [])
+       .then(() => console.log('Water inserted into Token History'))
+   })
+   .catch(e => console.log("Error CreateInsertIntoWaterTokenHistory"));
+}
+
+InsertIntoElectricityTokenHistory()
+{
+ this.sqlite.create({
+   name: 'data.db',
+   location: 'default'
+   })
+   .then((db: SQLiteObject) => {
+
+     db.executeSql("insert into TokenHistory(Resource) values ('Electricity')", [])
+       .then(() => console.log('Electricity inserted into Token History'))
+   })
+   .catch(e => console.log("Error CreateInsertIntoElectricityTokenHistory"));
+}
+
 ClearCredit:any;
 LocalClearCredit:any;
 
 async BasicShare()
 {
-  await Share.share({
+  /*await Share.share({
     title: 'Share',
     text: 'Test',
     url: null,
-  });
+  });*/
 }
 
 Validation()

@@ -7,9 +7,10 @@ import { SocialSharing } from '@ionic-native/social-sharing/ngx';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
 import { AlertController } from '@ionic/angular';
-import { Share } from '@capacitor/share';
+//import { Share } from '@capacitor/share';
 import { InAppBrowser , InAppBrowserOptions } from '@ionic-native/in-app-browser/ngx';
 import * as sha512 from 'js-sha512';
+import { v4 as uuidv4 } from 'uuid';
 
 @Component({
   selector: 'app-credit',
@@ -23,7 +24,7 @@ export class CreditPage implements OnInit {
   TI:any;
   ClearCredit:any;
   LocalClearCredit:any;
-  Token:any;
+  Token:any="";
   gotResponse:boolean=true;
   Message:any;
   CreditType:any;
@@ -51,6 +52,12 @@ export class CreditPage implements OnInit {
   UserID:any;
   transactionID:string;
   test:any=true;
+  TenantCell:any="";
+  Guid:any;
+  RegenerateToken:any;
+  TokenFailed:boolean=true;
+  ShowConfirm:boolean=false;
+
   constructor(readonly ngZone: NgZone,public alertController: AlertController,private plt: Platform,private sqlite: SQLite,public formBuilder: FormBuilder,private router: Router,public httpClient: HttpClient,private sms: SMS,private socialSharing: SocialSharing,private theInAppBrowser: InAppBrowser)
   { 
     this.plt.backButton.subscribeWithPriority(10, () => {
@@ -83,7 +90,9 @@ export class CreditPage implements OnInit {
          //console.log('data length : '+data.rows.length);
          //console.log('Data item : '+data.rows.item(0).meterno);
          //console.log('Data item : '+data.rows.item(0).cell);
-         
+
+        this.TenantCell = data.rows.item(0).cell;
+
         if(this.Resource=="Electricity")
         {
           this.MeterNum = data.rows.item(0).meterno;
@@ -105,21 +114,25 @@ export class CreditPage implements OnInit {
 
   public openWithInAppBrowser(url : string)
   {
-      let target = "_blank";
+      this.Guid=uuidv4();
+      console.log("Guid before Credit Currency : "+this.Guid);  
+
+      let target = "_self";
       const browser =this.theInAppBrowser.create(url,target, 'location=no,clearcache=yes,clearsessioncache=yes,hideurlbar=yes');
       browser.on('loadstart').subscribe((e) => { 
           console.log("load start Url : "+e.url);
-          if (e.url.includes("https://www.example.com/success?SiteCode=VAR-VAR-017&TransactionId"))
+          if (e.url.includes("https://www.google.com/"))
           {
             console.log('URL after : '+e.url);
             browser.close();
             this.TokenMade=false;
             this.CreditCurrency();
           }
-          else if(e.url.includes("https://www.example.com/cancel"))
+          else if(e.url.includes("https://www.speedtest.net"))
           {
             browser.close();
           }
+          console.log("load End Url : "+e.url);
         });
   }
 
@@ -134,13 +147,13 @@ export class CreditPage implements OnInit {
 
   Ozow()
   {
-    //console.log("Ozow Clicked");
+    console.log("New Ozow Clicked");
     let dateTime = new Date().toLocaleString();
     //console.log("UserID : "+this.UserID);
     //console.log("DateTime : "+dateTime.toString().replace(/\s+/g, ''));
-    this.transactionID = "D"+dateTime.toString().replace(/\s+/g, '');
+    this.transactionID = "D"+dateTime.toString().replace(/\s+/g, '').replace(":","").replace(":","").replace("/","").replace("/","").replace(",","");
     //console.log("TransactionID : "+this.transactionID);
-    var OriginalHash = "VAR-VAR-017ZAZAR"+this.Currency1+this.transactionID+this.transactionID+"https://www.example.com/successfalse5ce765e51638463097d08b7aecb113a5".toLowerCase( );
+    var OriginalHash = "ESA-IGN-001ZAZAR"+this.Currency1+this.transactionID+this.transactionID+this.MeterNum+"https://www.speedtest.nethttps://www.google.comfalseBovwWaF1K4By0HuISdjsnZgrkNv4Vrmv".toLowerCase( );
     var HashString = OriginalHash.toLowerCase();
     //console.log("HashString"+HashString);
     var HashCheck=sha512.sha512(HashString);
@@ -148,24 +161,82 @@ export class CreditPage implements OnInit {
 
     //var url = "https://pay.ozow.com?SiteCode=GLO-EKH-001&CountryCode=ZA&CurrencyCode=ZAR&Amount="+this.Currency1+"&TransactionReference="+this.transactionID+"&BankReference="+this.transactionID+"&SuccessUrl=https://www.example.com/success&IsTest=false&HashCheck="+HashCheck+"";
     //VAR-VAR-017
-    var url = "https://pay.ozow.com?SiteCode=VAR-VAR-017&CountryCode=ZA&CurrencyCode=ZAR&Amount="+this.Currency1+"&TransactionReference="+this.transactionID+"&BankReference="+this.transactionID+"&SuccessUrl=https://www.example.com/success&IsTest=false&HashCheck="+HashCheck+"";
+    var url = "https://pay.ozow.com?SiteCode=ESA-IGN-001&CountryCode=ZA&CurrencyCode=ZAR&Amount="+this.Currency1+"&TransactionReference="+this.transactionID+"&BankReference="+this.transactionID+"&Customer="+this.MeterNum+"&CancelUrl=https://www.speedtest.net&SuccessUrl=https://www.google.com&IsTest=false&HashCheck="+HashCheck+"";
 
-    //console.log("Url : "+url);
+    console.log("Url : "+url);
 
     this.openWithInAppBrowser(url);
     this.gotResponse=false;
   }
 
+  RegenToken()
+  {
+    console.log("Regen Token Clicked");
+    //Add message
+    this.CreditCurrency()
+  }
+
+  ReportIssue()
+  {
+    console.log("Token Length : "+this.Token.toString().length)
+    if(this.Token.toString().length==25)
+    {
+      //a token was made
+      this.presentTokenMadeConfirmation(this.MeterNum,this.Currency,new Date().toLocaleString(),this.transactionID)
+    }
+    else
+    {
+      console.log("Report Isssue");
+      console.log("Meter number :"+this.MeterNum);
+      console.log("Currency :"+this.Currency);
+      console.log("Date Time Issue Reported :"+new Date().toLocaleString());
+      console.log("TransactionID :"+this.transactionID);
+      this.ReportIssueApi(this.MeterNum,this.Currency,new Date().toLocaleString(),this.transactionID,this.TenantCell);
+    }
+  }
+
+  ReportIssueApi(MeterNumber,Currency,ErrorDate,TransactionID,TenantCell)
+  {
+    try
+    {
+      
+      this.ClearCredit = this.httpClient.get("http://services.webvend.co.za/MobileAppService/api/IgniteReportTokenIssue?MeterNumber="+MeterNumber+"&Currency="+Currency+"&ErrorDate="+ErrorDate+"&TransactionID="+TransactionID+"&TenantCell="+TenantCell+"");
+      this.ClearCredit.subscribe((data) => 
+      {
+        this.LocalClearCredit = Object.values(data);
+        var stringifiedData = JSON.stringify(data);
+        var parsedData = JSON.parse(stringifiedData);
+ 
+        if(parsedData=="Success")
+        {
+          //this.GetMeterInfo(this.MeterNum)
+          //this.CheckReff();
+          this.presentTokenIssueReported();
+        }
+        else
+        {
+          //this.presentNotIgniteMeter();
+        }
+ 
+      });
+    }
+    catch(e)
+    {
+      //console.log('Error Clearing Credit : '+e)
+    }
+    //presentTokenIssueReported()
+  }
+
   async BasicShare()
   {
-  await Share.share({
+  /*await Share.share({
     title: 'Credit Token',
     text: this.Message,
     url: null,
-  });
+  });*/
   }
   
-  async Share()
+  /*async Share()
   {
     await Share.share({
       title: 'See cool stuff',
@@ -173,7 +244,7 @@ export class CreditPage implements OnInit {
       url: 'http://ionicframework.com/',
       dialogTitle: 'Share with buddies',
     });
-  }
+  }*/
 
   GetResourceInfo()
   {
@@ -190,10 +261,41 @@ export class CreditPage implements OnInit {
          //console.log('Meter Resource');
          //console.log('Message : '+data.rows.item(0).Resource); 
          this.Resource= data.rows.item(0).Resource
+         this.LastTokenSuccessfullInfo(data.rows.item(0).Resource)
        })
          .catch(e => console.log(e));
      })
      .catch(e => console.log(e));
+  }
+
+  LastTokenSuccessfullInfo(Resource:string)
+  {
+     console.log("In LastTokenSuccessfullInfo");
+     this.sqlite.create({
+     name: 'data.db',
+     location: 'default'
+    })
+     .then((db: SQLiteObject) => {
+ 
+       db.executeSql("Select * from TokenHistory where Resource='"+Resource+"'", [])
+       .then((data:any) =>
+       {
+         //console.log('Meter Resource');
+         console.log('Message fromLastTokenSuccessfullInfo : '+data.rows.item(0).Resource); 
+         console.log('Message fromLastTokenSuccessfullInfo 2 : '+JSON.stringify(data.rows.item(0)));
+         if(data.rows.item(0).TokenMade == "False")
+         {
+          console.log("TokenNotMade")
+          this.Currency1=data.rows.item(0).Currency;
+          this.Guid=data.rows.item(0).Guid;
+          this.TokenFailed=false;
+          this.ShowConfirm=true;
+          this.TokenMade=true;
+         }
+       })
+         .catch(e => console.log("LastTokenSuccessfullInfo err1"));
+     })
+     .catch(e => console.log("LastTokenSuccessfullInfo err2"));
   }
 
   GetUserInfoFake()
@@ -321,10 +423,9 @@ export class CreditPage implements OnInit {
       //KRN: ['',[Validators.required,Validators.minLength(1)] ],
       //SGC: ['',[Validators.required,Validators.minLength(6)]],
       //TI: ['',[Validators.required,Validators.minLength(1)] ],
-      Currency: ['',[Validators.required,Validators.min(15)]],
+      Currency: ['',[Validators.required,Validators.min(5)]],
   });
   }
-
 
   Contacts()
   {
@@ -486,6 +587,46 @@ export class CreditPage implements OnInit {
     await alert.present();
   }
 
+  async presentTokenIssueReported()
+  {
+    const alert = await this.alertController.create({
+      header: 'Token Issue Reported',
+      subHeader: '',
+      message: 'The Issue has been reported for Meter '+this.MeterNum+' TransactionID '+this.transactionID+' , you will be contacted for further assistance',
+      buttons: ['OK']
+    });
+ 
+    await alert.present();
+  }
+
+  async presentTokenMadeConfirmation(MeterNumber,Currency,ErrorDate,TransactionID)
+  {
+    const alert = await this.alertController.create({
+      header: 'Are you sure you did not receive a token ?',
+      subHeader: '',
+      message: 'We can confirm a valid token is displayed on screen',
+      buttons: [
+        {
+          text: 'Yes',
+          role: 'yes',
+          handler: () => {
+            //console.log('yes clicked');
+            //this.UpdateUsersUnitID();
+            this.ReportIssueApi(MeterNumber,Currency,ErrorDate,TransactionID,this.TenantCell)
+          }
+        },
+        {
+          text: 'No',
+          handler: () => {
+            //console.log('No clicked');
+          }
+        }
+      ]
+    });
+ 
+    await alert.present();
+  }
+
   async presentAreYouSureFake()
   {
     const alert = await this.alertController.create({
@@ -526,7 +667,7 @@ export class CreditPage implements OnInit {
           role: 'yes',
           handler: () => {
             //console.log('yes clicked');
-            this.UpdateUsersUnitID();
+            //this.UpdateUsersUnitID();
           }
         },
         {
@@ -916,7 +1057,7 @@ export class CreditPage implements OnInit {
     try
     {
       
-      this.ClearCredit = this.httpClient.get("http://services.webvend.co.za/MobileAppService/api/CreditUnitsIgnite?MeterNumber="+this.MeterNum+"&currency="+this.Currency1+"");
+      this.ClearCredit = this.httpClient.get("http://services.webvend.co.za/MobileAppService/api/CreditUnitsIgniteNew?MeterNumber="+this.MeterNum+"&currency="+this.Currency1+"&Guid="+this.Guid+"");
       this.ClearCredit.subscribe((data) => 
       {
         this.gotResponse=false;
@@ -926,26 +1067,47 @@ export class CreditPage implements OnInit {
         var stringifiedData = JSON.stringify(data);
         var parsedData = JSON.parse(stringifiedData);
         //this.localUser = data;
-        //console.log('my data constructor: ', data);
+        console.log('my data constructor: ', data);
 
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
+        console.log(this.LocalClearCredit);
+        console.log(stringifiedData);
+        console.log(parsedData);
 
-        //console.log("Length :"+stringifiedData.length);
+        console.log("Length :"+stringifiedData.length);
         this.ngZone.run(() => {
-          this.TokenMade=false;
-          // changes will be detected because we are in a zone.
-          this.Token = stringifiedData.substring(0,26).replace('"',''); //+ "-" +stringifiedData.substring(5,9) + "-" + stringifiedData.substring(9,13) + "-" + stringifiedData.substring(13,17) + "-" +stringifiedData.substring(17,21);
-          this.TokenMade = false;
-          //console.log("got response");
-          this.TokenMessage = stringifiedData.toString().replace('"','')
-          //this.kwh = this.Units.toFixed(2).toString()+" kWh.";
-          //this.Units = Number(this.Units.toFixed(2).toString());
-          this.gotResponse=false;
-          this.Message = this.TokenMessage;
-          //console.log("Token Message : "+this.TokenMessage);
-          //console.log("Token : "+this.Message);
+
+            if(data=="Error")
+            {
+              //Here
+              console.log("Error occured insert into Error table");
+              this.presentTokenError();
+              this.FailedToken(this.MeterNum,this.Currency1,this.Guid);
+              this.TokenFailed=false;
+              this.ShowConfirm=true;
+              this.TokenMade=true;
+            }
+            else
+            {
+              console.log("Getting into else");
+              this.TokenMadeApi();
+              this.ShowConfirm=false;
+              this.TokenFailed=true;
+              this.gotResponse=false;
+              this.TokenMade=false;
+              console.log("TokenMade false")
+              this.TokenMade=false;
+              // changes will be detected because we are in a zone.
+              this.Token = stringifiedData.substring(0,26).replace('"',''); //+ "-" +stringifiedData.substring(5,9) + "-" + stringifiedData.substring(9,13) + "-" + stringifiedData.substring(13,17) + "-" +stringifiedData.substring(17,21);
+              this.TokenMade = false;
+              //console.log("got response");
+              this.TokenMessage = stringifiedData.toString().replace('"','')
+              //this.kwh = this.Units.toFixed(2).toString()+" kWh.";
+              //this.Units = Number(this.Units.toFixed(2).toString());
+              this.gotResponse=false;
+              this.Message = this.TokenMessage;
+              //console.log("Token Message : "+this.TokenMessage);
+              //console.log("Token : "+this.Message);
+            }
         });
 
         //this.InsertMessage();
@@ -955,7 +1117,42 @@ export class CreditPage implements OnInit {
     catch(e)
     {
       //console.log('Error Clearing Credit : '+e)
+      console.log("Error occured insert into Error table");
+      this.presentTokenError();
+      this.FailedToken(this.MeterNum,this.Currency1,this.Guid);
+      this.TokenFailed=false;
+      this.ShowConfirm=true;
+      this.TokenMade=true;
     }
+  }
+
+  TokenMadeApi()
+  {
+    this.sqlite.create({
+     name: 'data.db',
+     location: 'default'
+     })
+     .then((db: SQLiteObject) => {
+ 
+       db.executeSql("update TokenHistory set TokenMade='True' where Resource='"+this.Resource+"'", [])
+         .then(() => console.log('Token History Table Created'))
+     })
+     .catch(e => console.log("Error CreateTokenTable"));
+  }
+
+  FailedToken(MeterNo:string,Currency:any,Guid:string)
+  {
+    console.log("update TokenHistory set MeterNo='"+MeterNo+"',Currency='"+Currency+"',Guid='"+Guid+"',TokenMade='False' where Resource='"+this.Resource+"'");
+    this.sqlite.create({
+     name: 'data.db',
+     location: 'default'
+     })
+     .then((db: SQLiteObject) => {
+ 
+       db.executeSql("update TokenHistory set MeterNo='"+MeterNo+"',Currency='"+Currency+"',Guid='"+Guid+"',TokenMade='False' where Resource='"+this.Resource+"'", [])
+         .then(() => console.log('Token History Table Created'))
+     })
+     .catch(e => console.log("Error CreateTokenTable"));
   }
 
   CreditUnits()
@@ -1045,6 +1242,17 @@ export class CreditPage implements OnInit {
       buttons: ['OK']
     });
  
+    await alert.present();
+  }
+
+  async presentTokenError()
+  {
+    const alert = await this.alertController.create({
+      header: 'Error Generating Token',
+      subHeader: '',
+      message: 'Please click regenerate token.',
+      buttons: ['OK']
+    });
     await alert.present();
   }
 

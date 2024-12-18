@@ -1,7 +1,6 @@
 import { Component,OnInit,NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
-import { Share } from '@capacitor/share';
 
 @Component({
   selector: 'app-previouse-vends',

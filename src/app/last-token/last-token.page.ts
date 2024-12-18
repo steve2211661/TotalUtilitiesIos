@@ -7,7 +7,7 @@ import { SocialSharing } from '@ionic-native/social-sharing/ngx';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
 import { AlertController } from '@ionic/angular';
-import { Share } from '@capacitor/share';
+//import { Share } from '@capacitor/share';
 
 @Component({
   selector: 'app-last-token',
@@ -50,15 +50,6 @@ export class LastTokenPage implements OnInit {
     console.log("In Last Token");
     this.Validation();
     this.GetUserInfo();
-  }
-
-  async BasicShare()
-  {
-    await Share.share({
-      title: 'Key Change Tokens',
-      text: this.Message,
-      url: null,
-    });
   }
   
     GetUserInfo()
