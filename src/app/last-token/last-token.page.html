@@ -75,7 +75,6 @@
 
 <ion-footer>
   <ion-toolbar>
-    <ion-button expand="full" style="--background:blue" (click)="BasicShare()" [disabled]="gotResponse"><ion-icon name="share"></ion-icon>Share</ion-button>
-    <ion-button expand="full" style="--background:blue" (click)="checkReff()" [disabled]="!PersonalForm.valid">Confirm</ion-button>
+    <ion-button expand="full" style="--background:blue" [disabled]="!PersonalForm.valid">Confirm</ion-button>
   </ion-toolbar>
 </ion-footer>

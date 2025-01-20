@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { AlertController } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
@@ -7,6 +6,9 @@ import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
 import { SocialSharing } from '@ionic-native/social-sharing/ngx';
 import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import { App } from '@capacitor/app'
+import { AlertController,Platform } from '@ionic/angular';
+import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
+
 
 
 @Component({
@@ -18,21 +20,39 @@ export class LoginPage implements OnInit {
   email:any;
   password:any;
   public photos: Photo[] = [];
-  meternumber:any;
-  pin:any;
-  cell:any;
+  meternumber:any='04333333336';
+  pin:any='1234';
+  cell:any='0831111111';
   watermeterno:any;
   LocalAppVersion:any;
   MinAppVersion:any;
-  
+  new_sqlite = new SQLiteConnection(CapacitorSQLite);
+
+
   public PersonalForm: FormGroup;
   
-constructor(public alertController: AlertController,public httpClient: HttpClient,private router: Router,private sqlite: SQLite,private socialSharing: SocialSharing,public formBuilder: FormBuilder)
+constructor(
+  private platform:Platform,
+  public alertController: AlertController,
+  public httpClient: HttpClient,
+  private router: Router,
+  private sqlite: SQLite,
+  private socialSharing: SocialSharing,
+  public formBuilder: FormBuilder)
 {
-  this.CreateResourceTable(); 
-  this.CreateTenantLoginTable();
-  this.Validation();
-  this.CreateTokenTable();
+  this.platform.ready().then(()=>{
+
+  console.log("WTF")
+  
+    console.log(this.new_sqlite);
+
+    this.initializeDatabase();
+
+  // this.CreateResourceTable();
+
+  //this.CreateTenantLoginTable();
+  //this.Validation();
+  //this.CreateTokenTable();
 
   //this.CreateUserTable();
   //this.GetUserInfo();
@@ -40,8 +60,60 @@ constructor(public alertController: AlertController,public httpClient: HttpClien
   //this.CreateUserRightsTable();
   //this.CreateMessageTable();
   //this.CreateRegionsTable();
-  this.CheckMobileAppVersion();
-  
+  //this.CheckMobileAppVersion();
+ })
+}
+
+async initializeDatabase() {
+  this.new_sqlite.createConnection('test_db', false, 'no-encryption', 1, false).then(r => {
+    console.log('Connection Created...');
+  }).catch(e => {
+    console.log('Error creating connection', e.toString());
+  });
+  console.log('db created...');
+  // await db.open();
+  // let abc = await db.execute(`
+  //     CREATE TABLE IF NOT EXISTS users (
+  //         id INTEGER PRIMARY KEY AUTOINCREMENT,
+  //         name TEXT
+  //     )
+  // `);
+
+  console.log('===========');
+  // console.log(abc);
+  console.log('===========');
+}
+
+CreateResourceTable()
+{
+ console.log("In create resource table")
+ this.platform.ready().then(()=>{
+ this.sqlite.create({
+   name: 'data.db',
+   location: 'default'
+ }).then((db: SQLiteObject) => {
+
+     this.platform.ready().then(()=>{
+     db.executeSql('create table if not exists Resource(id TEXT,Resource Text)', [])
+       .then(() => console.log('Resource Table Created'))
+       .catch(e => console.log("Error creating resource table : "+e));
+     })
+
+     /*this.platform.ready().then(()=>{
+       db.executeSql("delete from Resource", [])
+       .then(() => console.log('Resource Records deleted SQL'))
+       .catch(e => console.log(e));
+     })
+
+     this.platform.ready().then(()=>{
+       db.executeSql("Insert into Resource(id,Resource) values('1','None')", [])
+       .then(() => console.log('Resource Inserted'))
+       .catch(e => console.log(e));
+     })*/
+   })
+   .catch(e => console.log("Error Error Create resource table"+e));
+ })
+ console.log("End create resource table")
 }
 
 async CheckMobileAppVersion()
@@ -56,7 +128,7 @@ GetMinAppVersion(version:any)
 {
   try
   {
-    //console.log("GetMeterInfo");
+    console.log("GetMeterInfo");
     this.ClearCredit = this.httpClient.get("http://services.webvend.co.za/MobileAppService/api/MobileAppVersion?ID=1");
     this.ClearCredit.subscribe((data) => 
     {
@@ -98,6 +170,7 @@ GetMinAppVersion(version:any)
 
 CreateTokenTable()
 {
+  this.platform.ready().then(()=>{
  this.sqlite.create({
    name: 'data.db',
    location: 'default'
@@ -110,11 +183,13 @@ CreateTokenTable()
        this.InsertIntoElectricityTokenHistory();
 
    })
-   .catch(e => console.log("Error CreateTokenTable"));
+   .catch(e => console.log("Error CreateTokenTable"))
+  })
 }
 
 InsertIntoWaterTokenHistory()
 {
+  this.platform.ready().then(()=>{
  this.sqlite.create({
    name: 'data.db',
    location: 'default'
@@ -125,10 +200,12 @@ InsertIntoWaterTokenHistory()
        .then(() => console.log('Water inserted into Token History'))
    })
    .catch(e => console.log("Error CreateInsertIntoWaterTokenHistory"));
+  })
 }
 
 InsertIntoElectricityTokenHistory()
 {
+  this.platform.ready().then(()=>{
  this.sqlite.create({
    name: 'data.db',
    location: 'default'
@@ -139,6 +216,7 @@ InsertIntoElectricityTokenHistory()
        .then(() => console.log('Electricity inserted into Token History'))
    })
    .catch(e => console.log("Error CreateInsertIntoElectricityTokenHistory"));
+  })
 }
 
 ClearCredit:any;
@@ -391,30 +469,6 @@ ContactsWhatsapp()
     .catch(e => console.log(e));
  }
 
- CreateResourceTable()
- {
-  this.sqlite.create({
-    name: 'data.db',
-    location: 'default'
-  })
-    .then((db: SQLiteObject) => {
-
-      db.executeSql('create table if not exists Resource(id TEXT,Resource Text)', [])
-        .then(() => console.log('Resource Table Created'))
-        .catch(e => console.log(e));
-
-        db.executeSql("delete from Resource", [])
-        .then(() => console.log('Resource Records deleted SQL'))
-        .catch(e => console.log(e));
-
-        db.executeSql("Insert into Resource(id,Resource) values('1','None')", [])
-        .then(() => console.log('Resource Inserted'))
-        .catch(e => console.log(e));
-
-    })
-    .catch(e => console.log(e));
- }
-
  CreateTenantLoginTable()
  {
   this.sqlite.create({
@@ -575,9 +629,10 @@ ContactsWhatsapp()
 
        if(count==1)
        {
-         
+         console.log('Credit routed');
          this.router.navigateByUrl('/folder');
-         this.InsertIntoTenantTable(this.meternumber,this.watermeterno,this.pin,this.cell)
+         //this.router.navigateByUrl('/folder');
+         //this.InsertIntoTenantTable(this.meternumber,this.watermeterno,this.pin,this.cell)
        }
        else
        {
@@ -589,7 +644,7 @@ ContactsWhatsapp()
    }
    catch(e)
    {
-     //console.log('Error Clearing Credit : '+e)
+     console.log('Error InsertRateCard : '+e)
    }
  }
 

@@ -22,7 +22,7 @@ export class PreviouseVendsPage implements OnInit {
 
   GetResourceInfo()
   {
-     console.log("In Get Info");
+     console.log("In Get Info 1");
      this.sqlite.create({
      name: 'data.db',
      location: 'default'

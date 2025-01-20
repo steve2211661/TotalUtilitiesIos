@@ -22,10 +22,12 @@
     "@angular/platform-browser-dynamic": "~12.0.1",
     "@angular/router": "~12.0.1",
     "@capacitor-community/contacts": "^4.0.3",
+    "@capacitor-community/sqlite": "^6.0.2",
     "@capacitor/android": "4.7.1",
     "@capacitor/app": "^4.1.1",
-    "@capacitor/core": "^4.0.0",
+    "@capacitor/core": "^6.2.0",
     "@capacitor/haptics": "^4.0.0",
+    "@capacitor/ios": "^6.2.0",
     "@capacitor/keyboard": "^4.0.0",
     "@capacitor/preferences": "^4.0.0",
     "@ionic-native/app-version": "^5.36.0",
@@ -41,10 +43,10 @@
     "cordova-plugin-file": "^6.0.2",
     "cordova-plugin-inappbrowser": "^5.0.0",
     "cordova-sms-plugin": "^1.0.1",
-    "cordova-sqlite-storage": "^6.0.0",
     "js-sha512": "^0.8.0",
     "ng2-search-filter": "^0.5.1",
     "rxjs": "~6.6.0",
+    "sqlite": "^5.1.1",
     "zone.js": "~0.11.4"
   },
   "devDependencies": {
@@ -57,7 +59,7 @@
     "@angular/compiler": "~12.0.1",
     "@angular/compiler-cli": "~12.0.1",
     "@angular/language-service": "~12.0.1",
-    "@capacitor/cli": "^4.0.0",
+    "@capacitor/cli": "^4.8.2",
     "@ionic/angular-toolkit": "^8.0.0",
     "@ionic/lab": "3.2.15",
     "@types/jasmine": "~3.6.0",
@@ -83,5 +85,8 @@
     "tslib": "^2.5.0",
     "typescript": "~4.2.4"
   },
-  "description": "An Ionic project"
+  "description": "An Ionic project",
+  "cordova": {
+    "plugins": {}
+  }
 }

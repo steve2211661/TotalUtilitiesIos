@@ -1,14 +1,14 @@
 import { Component, OnInit,NgZone } from '@angular/core';
-import { Platform, NavController  } from '@ionic/angular';
+import { Platform } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { SMS } from '@ionic-native/sms/ngx';
-import { SocialSharing } from '@ionic-native/social-sharing/ngx';
-import {FormBuilder, FormGroup, Validators} from '@angular/forms';
+//import { SMS } from '@ionic-native/sms/ngx';
+//import { SocialSharing } from '@ionic-native/social-sharing/ngx';
+//import {FormBuilder, FormGroup, Validators} from '@angular/forms';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
 import { AlertController } from '@ionic/angular';
 //import { Share } from '@capacitor/share';
-import { InAppBrowser , InAppBrowserOptions } from '@ionic-native/in-app-browser/ngx';
+import { InAppBrowser} from '@ionic-native/in-app-browser/ngx';
 import * as sha512 from 'js-sha512';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -27,7 +27,7 @@ export class CreditPage implements OnInit {
   Token:any="";
   gotResponse:boolean=true;
   Message:any;
-  CreditType:any;
+  CreditType:any
   CreditType1:any;
   CreditTypeCurrency:any;
   Currency:any;
@@ -43,7 +43,7 @@ export class CreditPage implements OnInit {
   kwh:any;
   UserName:any;
   Password:any;
-  public PersonalForm: FormGroup;
+  //public PersonalForm: FormGroup;
   unitNumber:any;
   Estate:any;
   unitID:any;
@@ -58,20 +58,21 @@ export class CreditPage implements OnInit {
   TokenFailed:boolean=true;
   ShowConfirm:boolean=false;
 
-  constructor(readonly ngZone: NgZone,public alertController: AlertController,private plt: Platform,private sqlite: SQLite,public formBuilder: FormBuilder,private router: Router,public httpClient: HttpClient,private sms: SMS,private socialSharing: SocialSharing,private theInAppBrowser: InAppBrowser)
+  constructor(readonly ngZone: NgZone,public alertController: AlertController,private plt: Platform,private sqlite: SQLite,private router: Router,public httpClient: HttpClient,private theInAppBrowser: InAppBrowser)
   { 
-    this.plt.backButton.subscribeWithPriority(10, () => {
+    console.log("Credit Constructor");
+    //this.plt.backButton.subscribeWithPriority(10, () => {
       //console.log('Handler was called!');
-      this.router.navigateByUrl('/folder');
-    });
+      //this.router.navigateByUrl('/folder');
+    //});
     
-    this.Validation();
+    //this.Validation();
     this.GetResourceInfo();
     //this.GetUserInfo();
-    this.Currency="Rand";
-    this.CreditType1 = "Currency";
-    this.radioChecked("Currency");
-    this.GetTenantInfo();
+    //this.Currency="Rand";
+    //this.CreditType1 = "Currency";
+    //this.radioChecked("Currency");
+    //this.GetTenantInfo();
   }
 
   GetTenantInfo()
@@ -117,8 +118,10 @@ export class CreditPage implements OnInit {
       this.Guid=uuidv4();
       console.log("Guid before Credit Currency : "+this.Guid);  
 
-      let target = "_self";
-      const browser =this.theInAppBrowser.create(url,target, 'location=no,clearcache=yes,clearsessioncache=yes,hideurlbar=yes');
+      this.plt.ready().then(()=>{
+        console.log("Browser platform is ready")
+      let target = "_blank";
+      const browser =this.theInAppBrowser.create(url,target);
       browser.on('loadstart').subscribe((e) => { 
           console.log("load start Url : "+e.url);
           if (e.url.includes("https://www.google.com/"))
@@ -134,6 +137,7 @@ export class CreditPage implements OnInit {
           }
           console.log("load End Url : "+e.url);
         });
+      })
   }
 
   PayFast()
@@ -152,10 +156,10 @@ export class CreditPage implements OnInit {
     //console.log("UserID : "+this.UserID);
     //console.log("DateTime : "+dateTime.toString().replace(/\s+/g, ''));
     this.transactionID = "D"+dateTime.toString().replace(/\s+/g, '').replace(":","").replace(":","").replace("/","").replace("/","").replace(",","");
-    //console.log("TransactionID : "+this.transactionID);
+    console.log("TransactionID : "+this.transactionID);
     var OriginalHash = "ESA-IGN-001ZAZAR"+this.Currency1+this.transactionID+this.transactionID+this.MeterNum+"https://www.speedtest.nethttps://www.google.comfalseBovwWaF1K4By0HuISdjsnZgrkNv4Vrmv".toLowerCase( );
     var HashString = OriginalHash.toLowerCase();
-    //console.log("HashString"+HashString);
+    console.log("HashString"+HashString);
     var HashCheck=sha512.sha512(HashString);
     //console.log("HashCheck : "+HashCheck);
 
@@ -248,7 +252,9 @@ export class CreditPage implements OnInit {
 
   GetResourceInfo()
   {
-     console.log("In Get Info");
+    console.log("In Get Resource Info before");
+    this.plt.ready().then(()=>{
+     console.log("In Get Resource Info");
      this.sqlite.create({
      name: 'data.db',
      location: 'default'
@@ -258,19 +264,23 @@ export class CreditPage implements OnInit {
        db.executeSql("Select * from Resource", [])
        .then((data:any) =>
        {
-         //console.log('Meter Resource');
-         //console.log('Message : '+data.rows.item(0).Resource); 
+         console.log('Meter Resource');
+         console.log('Message : '+data.rows.item(0).Resource); 
          this.Resource= data.rows.item(0).Resource
          this.LastTokenSuccessfullInfo(data.rows.item(0).Resource)
        })
-         .catch(e => console.log(e));
+         .catch(e => console.log('wwww'+e));
      })
-     .catch(e => console.log(e));
+     .catch(e => console.log('eee'+e));
+    })
+    console.log('here')
   }
 
   LastTokenSuccessfullInfo(Resource:string)
   {
-     console.log("In LastTokenSuccessfullInfo");
+    console.log("In LastTokenSuccessfullInfo before");
+    this.plt.ready().then(()=>{
+     console.log("In LastTokenSuccessfullInfo after");
      this.sqlite.create({
      name: 'data.db',
      location: 'default'
@@ -296,6 +306,7 @@ export class CreditPage implements OnInit {
          .catch(e => console.log("LastTokenSuccessfullInfo err1"));
      })
      .catch(e => console.log("LastTokenSuccessfullInfo err2"));
+    })
   }
 
   GetUserInfoFake()
@@ -416,7 +427,7 @@ export class CreditPage implements OnInit {
     }
   }
 
-  Validation()
+  /*Validation()
   {
     this.PersonalForm = this.formBuilder.group({
       MeterNum: ['',[Validators.required,Validators.minLength(11)] ],
@@ -425,7 +436,7 @@ export class CreditPage implements OnInit {
       //TI: ['',[Validators.required,Validators.minLength(1)] ],
       Currency: ['',[Validators.required,Validators.min(5)]],
   });
-  }
+  }*/
 
   Contacts()
   {
@@ -433,51 +444,6 @@ export class CreditPage implements OnInit {
     this.router.navigateByUrl('/contact');
   }
 
-  ContactsWhatsapp()
-  {
-    //console.log("Whatsapp Clicked");
-    //this.router.navigateByUrl('/whatsapp-contact');
-     this.socialSharing.canShareVia('whatsapp', 'Hi', null, null, null).then( () => {
-   //console.log("Can share via whatssapp");
-   this.socialSharing.shareViaWhatsApp('Hi', null, null).then( () => {
-     //console.log("Whatsapp sent");
-  }).catch(e => console.log("Error sending whatsapp"+e));
-}).catch(e => console.log("Cant send whatssapp "+e));
-  }
-    //this.socialSharing.shareViaWhatsApp(this.Message, null, null).then( () => {
-    //console.log("Whatsapp sent");
-  //}).catch(e => console.log("Error sending whatsapp"+e));
-  //}
-
-  ContactEmail()
-  {
-    this.socialSharing.shareViaEmail(this.Message, 'Ignite Mobile App Test', ['email@address.com'])
-  }
-
-  radioChecked(CreditType)
-  {
-    //console.log(CreditType)
-    //this.CreditType = CreditType;
-    //console.log(this.CreditType);
-    if(CreditType=="Units")
-    {
-      //console.log("Units Clicked");
-      this.CreditType=false;
-      this.CreditTypeCurrency=true;
-    }
-
-    if(CreditType=="Currency")
-    {
-      //console.log("Currency Clicked");
-      this.CreditType=true;
-      this.CreditTypeCurrency=false;
-    }
-  }
-
-  CurrencyChecked(Currency)
-  {
-    //console.log("Currency : "+Currency);
-  }
 
   CheckMeterRights() 
   {
@@ -524,22 +490,17 @@ export class CreditPage implements OnInit {
   }
 
   ngOnInit() {
-  }
-
-  CheckReffFake()
-  {
-    this.Ozow();
+    console.log('in Credit OnInit')
   }
 
   CheckReff()
   {
-    //console.log("in Check Reff");
-    //console.log("CheckReff : "+this.HasMeterRights);
+    console.log("in Check Reff");
+    console.log("CheckReff : "+this.HasMeterRights);
     if(1==1)
     {
-      //
-        //console.log("Meter Number "+this.MeterNum.toString().substring(0,2));
-        //console.log("Resource "+this.Resource)
+        console.log("Meter Number "+this.MeterNum.toString().substring(0,2));
+        console.log("Resource "+this.Resource)
         if(this.MeterNum.toString().substring(0,2)=='04' && this.Resource=="Water"||this.MeterNum.toString().substring(0,2)=='07' && this.Resource=="Water"||this.MeterNum.toString().substring(0,2)=='14' && this.Resource=="Water"||this.MeterNum.toString().substring(0,2)=='82' && this.Resource=="Water")
         {
           this.presentWaterMeterAlert()
@@ -550,22 +511,9 @@ export class CreditPage implements OnInit {
         }
         else
         {
-          //console.log("Has Meter Rights and is a valid resource");
-          if(this.CreditTypeCurrency==false)
-          {
-            //this.CreditCurrency();
-
-            //CHANGE MADE HERE
-            //this.PayFast();
-            //this.TokenMade=false;
-            //this.gotResponse=false;
-
-            this.Ozow();
-          }
-          else
-          {
-            this.CreditUnits();
-          }
+          console.log("Has Meter Rights and is a valid resource");
+          console.log("before ozow")
+          this.Ozow();
         }
     }
     else
@@ -898,8 +846,8 @@ export class CreditPage implements OnInit {
 
   CheckIfIgniteMeter()
   {
-    //console.log("CheckIfIgniteMeter()");
-    //console.log("http://services.webvend.co.za/MobileAppService/api/CheckIfIgniteMeter?MeterNo="+this.MeterNum+"");
+    console.log("CheckIfIgniteMeter()");
+    console.log("http://services.webvend.co.za/MobileAppService/api/CheckIfIgniteMeter?MeterNo="+this.MeterNum+"");
     try
     {
       
@@ -914,12 +862,12 @@ export class CreditPage implements OnInit {
  
         //console.log(this.LocalClearCredit);
         //console.log(stringifiedData);
-        //console.log(parsedData);
-        //console.log(parsedData.length);
+        console.log(parsedData);
+        console.log(parsedData.length);
  
         if(parsedData=="Success")
         {
-          //this.GetMeterInfo(this.MeterNum)
+          this.GetMeterInfo(this.MeterNum)
           this.CheckReff();
         }
         else
@@ -1128,6 +1076,7 @@ export class CreditPage implements OnInit {
 
   TokenMadeApi()
   {
+    this.plt.ready().then(()=>{
     this.sqlite.create({
      name: 'data.db',
      location: 'default'
@@ -1138,10 +1087,12 @@ export class CreditPage implements OnInit {
          .then(() => console.log('Token History Table Created'))
      })
      .catch(e => console.log("Error CreateTokenTable"));
+    })
   }
 
   FailedToken(MeterNo:string,Currency:any,Guid:string)
   {
+    this.plt.ready().then(()=>{
     console.log("update TokenHistory set MeterNo='"+MeterNo+"',Currency='"+Currency+"',Guid='"+Guid+"',TokenMade='False' where Resource='"+this.Resource+"'");
     this.sqlite.create({
      name: 'data.db',
@@ -1153,6 +1104,7 @@ export class CreditPage implements OnInit {
          .then(() => console.log('Token History Table Created'))
      })
      .catch(e => console.log("Error CreateTokenTable"));
+    })
   }
 
   CreditUnits()
