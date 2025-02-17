@@ -10,7 +10,6 @@ import { AlertController,Platform } from '@ionic/angular';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 
 
-
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
@@ -20,14 +19,17 @@ export class LoginPage implements OnInit {
   email:any;
   password:any;
   public photos: Photo[] = [];
-  meternumber:any='04333333336';
-  pin:any='1234';
-  cell:any='0831111111';
+  //meternumber:any='04333333336';
+  //pin:any='1234';
+  //cell:any='0831111111';
+  meternumber:any;
+  pin:any;
+  cell:any;
   watermeterno:any;
   LocalAppVersion:any;
   MinAppVersion:any;
   new_sqlite = new SQLiteConnection(CapacitorSQLite);
-
+  dbname = "ignitemobile";
 
   public PersonalForm: FormGroup;
   
@@ -42,17 +44,18 @@ constructor(
 {
   this.platform.ready().then(()=>{
 
-  console.log("WTF")
+  //console.log("WTFs")
   
     console.log(this.new_sqlite);
 
     this.initializeDatabase();
 
-  // this.CreateResourceTable();
+   //this.CreateResourceTable();
 
   //this.CreateTenantLoginTable();
   //this.Validation();
   //this.CreateTokenTable();
+  //this.GetTenantInfo();
 
   //this.CreateUserTable();
   //this.GetUserInfo();
@@ -60,29 +63,64 @@ constructor(
   //this.CreateUserRightsTable();
   //this.CreateMessageTable();
   //this.CreateRegionsTable();
-  //this.CheckMobileAppVersion();
+  this.CheckMobileAppVersion();
  })
 }
 
 async initializeDatabase() {
-  this.new_sqlite.createConnection('test_db', false, 'no-encryption', 1, false).then(r => {
-    console.log('Connection Created...');
+  await this.new_sqlite.createConnection(this.dbname, false, 'no-encryption', 1, false).then(async (r) => {
+    r.open();
+        
+     r.execute('create table if not exists ResourceNew(id TEXT Primary Key,Resource Text)')
+    .then(res => {
+      console.log('Table ResourceNew created... OK');
+    }).catch(err => {
+      console.log('Error: ', err);
+    });
+
+     r.execute("Insert into ResourceNew(id,Resource) values('1','None')")
+    .then(res => {
+      console.log('Inserted into ResourceNew');
+    }).catch(err => {
+      console.log('Error: ', err);
+    });
+
+
+    //await r.execute("Insert into Resource(id,Resource) values('1','None')");
+    //console.log('resource created');
+
+    await r.execute("create table if not exists TokenHistory(Resource TEXT NOT NULL PRIMARY KEY,MeterNo Text,Currency Text,Guid Text,TokenMade Text)");
+    console.log('Token History created');
+
+    await r.execute('create table if not exists TenantDetailsNew(id TEXT NOT NULL PRIMARY KEY,meterno TEXT,watermeterno,pin Text,cell Text)');
+    console.log('TenantDetailsNew New created with Primary Key');
+
+    //await r.execute('insert into TenantDetailsNew(id) values(1)');
+    //console.log('TenantDetailsNew New created');
+
+    CapacitorSQLite.query({database: this.dbname, statement: "Select * from TenantDetailsNew where ID=1", values: []})
+    .then(res => {
+     console.log('Tenant Data : ', res);
+     this.meternumber = res.values[1].meterno;
+     this.pin = res.values[1].pin;
+     this.cell = res.values[1].cell;
+
+    }).catch(e => {
+     console.log('Error getting tenant data : ', e);
+    });
+
+
+    
+
+    this.InsertIntoWaterTokenHistory();
+    this.InsertIntoElectricityTokenHistory(); // Please navigate to that method..
   }).catch(e => {
     console.log('Error creating connection', e.toString());
   });
   console.log('db created...');
-  // await db.open();
-  // let abc = await db.execute(`
-  //     CREATE TABLE IF NOT EXISTS users (
-  //         id INTEGER PRIMARY KEY AUTOINCREMENT,
-  //         name TEXT
-  //     )
-  // `);
-
-  console.log('===========');
-  // console.log(abc);
-  console.log('===========');
 }
+
+
 
 CreateResourceTable()
 {
@@ -93,11 +131,11 @@ CreateResourceTable()
    location: 'default'
  }).then((db: SQLiteObject) => {
 
-     this.platform.ready().then(()=>{
-     db.executeSql('create table if not exists Resource(id TEXT,Resource Text)', [])
-       .then(() => console.log('Resource Table Created'))
-       .catch(e => console.log("Error creating resource table : "+e));
-     })
+     //this.platform.ready().then(()=>{
+     //db.executeSql('create table if not exists Resource(id TEXT,Resource Text)', [])
+       //.then(() => console.log('Resource Table Created'))
+       //.catch(e => console.log("Error creating resource table : "+e));
+     //})
 
      /*this.platform.ready().then(()=>{
        db.executeSql("delete from Resource", [])
@@ -151,8 +189,9 @@ GetMinAppVersion(version:any)
         //console.log(i);
         //console.log(i.unitMeterNumber);
         //console.log(i.waterMeterNumber);
-        console.log("MinAppVersion : "+i.minAndroidVersion);
-        if(version<i.minAndroidVersion)
+        console.log("MinAppVersion : "+i.minIosVersion);
+        console.log("Version :"+version);
+        if(version<i.minIosVersion)
         {
           console.log("App is not compatible appversion is lower than min version");
           this.router.navigateByUrl("/incompatible-app-version")
@@ -168,7 +207,7 @@ GetMinAppVersion(version:any)
 }
 
 
-CreateTokenTable()
+/*CreateTokenTable()
 {
   this.platform.ready().then(()=>{
  this.sqlite.create({
@@ -185,37 +224,29 @@ CreateTokenTable()
    })
    .catch(e => console.log("Error CreateTokenTable"))
   })
-}
+}*/
 
 InsertIntoWaterTokenHistory()
 {
   this.platform.ready().then(()=>{
- this.sqlite.create({
-   name: 'data.db',
-   location: 'default'
-   })
-   .then((db: SQLiteObject) => {
 
-     db.executeSql("insert into TokenHistory(Resource) values ('Water')", [])
+    CapacitorSQLite.execute({database: this.dbname, statements: "insert into TokenHistory(Resource) values ('Water')"})
        .then(() => console.log('Water inserted into Token History'))
-   })
-   .catch(e => console.log("Error CreateInsertIntoWaterTokenHistory"));
+       .catch(error => {
+        console.log("Error is : water", error);
+       });
   })
 }
 
 InsertIntoElectricityTokenHistory()
 {
   this.platform.ready().then(()=>{
- this.sqlite.create({
-   name: 'data.db',
-   location: 'default'
-   })
-   .then((db: SQLiteObject) => {
-
-     db.executeSql("insert into TokenHistory(Resource) values ('Electricity')", [])
-       .then(() => console.log('Electricity inserted into Token History'))
-   })
-   .catch(e => console.log("Error CreateInsertIntoElectricityTokenHistory"));
+    console.log("Inside insert function...");
+    CapacitorSQLite.execute({database: this.dbname, statements: "insert into TokenHistory(Resource) values ('Electricity')"})
+       .then(() => console.log('Water inserted into Token History'))
+       .catch(error => {
+        console.log("Error is : Electricity", error);
+       });
   })
 }
 
@@ -321,91 +352,22 @@ ContactsWhatsapp()
    await alert.present();
  }
 
- CreateMessageTable()
- {
-  //console.log("In Get Info");
-  this.sqlite.create({
-    name: 'data.db',
-    location: 'default'
-  })
-    .then((db: SQLiteObject) => {
-
-      db.executeSql("create table if not exists Message(id Text,Message Text)", [])
-      .then((data:any) =>
-      {
-        //console.log('Message Table Created');
-
-        db.executeSql("Delete from Message", [])
-        .then((data:any) =>
-        {
-          db.executeSql("Insert into Message(id,Message) values('1','')", [])
-          .then((data:any) =>
-          {
-            console.log("Message table sorted");
-          })
-            .catch(e => console.log(e));
-        })
-          .catch(e => console.log(e));
-      })
-        .catch(e => console.log(e));
-    })
-    .catch(e => console.log(e));
- }
-
- GetUserInfo()
- {
-  //console.log("In Get Info");
-  this.sqlite.create({
-    name: 'data.db',
-    location: 'default'
-  })
-    .then((db: SQLiteObject) => {
-
-      db.executeSql("Select * from Users", [])
-      .then((data:any) =>
-      {
-        console.log('Setting Record');
-        console.log('data length : '+data.rows.length);
-        console.log('Data item : '+data.rows.item(0).username);
-        console.log('Data item : '+data.rows.item(0).Password);
-
-        this.email = data.rows.item(0).username;
-        this.password = data.rows.item(0).Password;
-        console.log(data.rows.item(0));
-    
-      })
-        .catch(e => console.log(e));
-    })
-    .catch(e => console.log(e));
- }
-
  GetTenantInfo()
  {
-  //console.log("In GetTenant Info");
-  this.sqlite.create({
-    name: 'data.db',
-    location: 'default'
-  })
-    .then((db: SQLiteObject) => {
+  console.log("In GetTenant Info 1");
+  this.platform.ready().then(()=>{
+  CapacitorSQLite.query({database: this.dbname, statement: "Select * from TenantDetailsNew", values: []})
+  .then(res => {
+   console.log('Tenant Data 1 : ', res.values[1]);
+   this.meternumber = res.values[1].meterno;
+   this.pin = res.values[1].pin;
+   this.cell = res.values[1].cell;
 
-      db.executeSql("Select * from TenantDetailsNew", [])
-      .then((data:any) =>
-      {
-        console.log('Setting Record');
-        console.log('data length : '+data.rows.length);
-        console.log('Data item : '+data.rows.item(0).meterno);
-        console.log('Data item : '+data.rows.item(0).cell);
-      
 
-        this.meternumber = data.rows.item(0).meterno;
-        this.pin = data.rows.item(0).pin;
-        this.cell = data.rows.item(0).cell;
-        console.log(data.rows.item(0));
-    
-      })
-        .catch(e => console.log(e));
-    })
-    .catch(e => console.log(e));
+  }).catch(e => {
+   console.log('Error getting tenant data : ', e);
+  });
+})
  }
 
  CreateUserTable()
@@ -471,6 +433,16 @@ ContactsWhatsapp()
 
  CreateTenantLoginTable()
  {
+  //convert this method,here, ok 
+
+  CapacitorSQLite.execute({database: this.dbname, statements: 'create table if not exists TenantDetailsNew(meterno TEXT,watermeterno,pin Text,cell Text)'})
+   .then(r => {
+     console.log('Tenant Detials tbale created');
+   }).catch(e => {
+     console.log('Error creating tenant detials table. ');
+   })
+
+  /* DOne? yes, ok, 
   this.sqlite.create({
     name: 'data.db',
     location: 'default'
@@ -480,11 +452,11 @@ ContactsWhatsapp()
       db.executeSql('create table if not exists TenantDetailsNew(meterno TEXT,watermeterno,pin Text,cell Text)', [])
         .then(() => {
           console.log('TenantDetailsNew Table Created');
-           this.GetTenantInfo();
+           //this.GetTenantInfo(); // this one is not needed? yes
         })
         .catch(e => console.log(e));
     })
-    .catch(e => console.log(e));
+    .catch(e => console.log(e));*/
  }
 
  InsertIntoUserTable(userID,userName,estateID,unitID)
@@ -514,25 +486,41 @@ ContactsWhatsapp()
 
  InsertIntoTenantTable(meternumber,watermeterno,pin,cell)
  {
-  this.sqlite.create({
-    name: 'data.db',
-    location: 'default'
+  console.log('Inserting into tenant table')
+  //not called correctly i assume, Not sure, about it, let's debug it then,
+  /*CapacitorSQLite.execute({database: this.dbname, statements: "delete from TenantDetailsNew"})
+  .then (res => {
+    console.log('Data delete from Tenant Details table '+res);
   })
-    .then((db: SQLiteObject) => {
-  
-      this.CreateUserTable();
-  
-      db.executeSql("delete from TenantDetailsNew", [])
-      .then(() => console.log('TenantDetailsNew Records deleted SQL'))
-      .catch(e => console.log(e));
+  .catch(e => {
+    console.log('Error deleting data: ', e);
+  });*/
+  CapacitorSQLite.execute({database: this.dbname, statements: "insert into TenantDetailsNew(id,meterno,watermeterno,pin,cell) values(1,'"+meternumber+"','"+watermeterno+"','"+pin+"','"+cell+"')"})
+  .then(res => {
+    console.log('Tenant Data INSERTED...');
+  }).catch(e => {
+    console.log("Error inserting data to tenatn table: ", e);
+  })
 
-      console.log("insert into TenantDetailsNew(meterno,watermeterno,pin,cell) values('"+meternumber+"','"+watermeterno+"','"+pin+"','"+cell+"')");
-      
-      db.executeSql("insert into TenantDetailsNew(meterno,watermeterno,pin,cell) values('"+meternumber+"','"+watermeterno+"','"+pin+"','"+cell+"')", [])
-        .then(() => console.log('Executed SQL'))
-        .catch(e => console.log(e));
-    })
-    .catch(e => console.log(e));
+  console.log('Update query: ', "update TenantDetailsNew set meterno='"+meternumber+"',watermeterno='"+watermeterno+"',pin='"+pin+"',cell='"+cell+"' where id=1");
+  CapacitorSQLite.execute({database: this.dbname, statements: "update TenantDetailsNew set meterno='"+meternumber+"',watermeterno='"+watermeterno+"',pin='"+pin+"',cell='"+cell+"' where id=1"})
+  .then(res => {
+    console.log('Tenant Data UPDATED...');
+  }).catch(e => {
+    console.log("Error updating data to tenatn table: ", e);
+  })
+
+  /*console.log('Insert query: ', "insert into TenantDetailsNew(meterno,watermeterno,pin,cell) values('"+meternumber+"','"+watermeterno+"','"+pin+"','"+cell+"')");
+  CapacitorSQLite.execute({database: this.dbname, statements: "insert into TenantDetailsNew(meterno,watermeterno,pin,cell) values('"+meternumber+"','"+watermeterno+"','"+pin+"','"+cell+"')"})
+  .then(res => {
+    console.log('Tenant Data inserted...');
+  }).catch(e => {
+    console.log("Error inserting data to tenatn table: ", e);
+  })*/
+
+  //udate TenantDetailsNew set meterno='"+meternumber+"',watermeterno='"+watermeterno+"',pin='"+pin+"',cell='"+cell+"'
+  
+  return;
  }
 
  InsertIntoUserRightsTable(UserRights)
@@ -605,10 +593,10 @@ ContactsWhatsapp()
        //this.localUser = data;
        //console.log('my data constructor: ', data);
 
-       console.log(this.LocalClearCredit);
-       console.log(stringifiedData);
-       console.log(parsedData);
-       console.log(parsedData.length);
+       console.log("1 "+this.LocalClearCredit);
+       console.log("2 "+stringifiedData);
+       console.log("3 "+parsedData);
+       console.log("4 "+parsedData.length);
 
        var count=0;
         
@@ -632,7 +620,8 @@ ContactsWhatsapp()
          console.log('Credit routed');
          this.router.navigateByUrl('/folder');
          //this.router.navigateByUrl('/folder');
-         //this.InsertIntoTenantTable(this.meternumber,this.watermeterno,this.pin,this.cell)
+         console.log('InsertIntoTenantTable')
+         this.InsertIntoTenantTable(i.unitMeterNumber,this.watermeterno,this.pin,this.cell)
        }
        else
        {

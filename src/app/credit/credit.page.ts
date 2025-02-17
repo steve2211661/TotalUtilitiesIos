@@ -11,6 +11,7 @@ import { AlertController } from '@ionic/angular';
 import { InAppBrowser} from '@ionic-native/in-app-browser/ngx';
 import * as sha512 from 'js-sha512';
 import { v4 as uuidv4 } from 'uuid';
+import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 
 @Component({
   selector: 'app-credit',
@@ -57,6 +58,8 @@ export class CreditPage implements OnInit {
   RegenerateToken:any;
   TokenFailed:boolean=true;
   ShowConfirm:boolean=false;
+  new_sqlite = new SQLiteConnection(CapacitorSQLite);
+  dbname = "ignitemobile";
 
   constructor(readonly ngZone: NgZone,public alertController: AlertController,private plt: Platform,private sqlite: SQLite,private router: Router,public httpClient: HttpClient,private theInAppBrowser: InAppBrowser)
   { 
@@ -72,12 +75,41 @@ export class CreditPage implements OnInit {
     //this.Currency="Rand";
     //this.CreditType1 = "Currency";
     //this.radioChecked("Currency");
-    //this.GetTenantInfo();
+    
   }
 
   GetTenantInfo()
   {
-   //console.log("In GetTenant Info");
+   //convert this method, Ok
+
+   CapacitorSQLite.query({database: this.dbname, statement: "Select * from TenantDetailsNew", values: []})
+   .then(res => {
+    console.log('Tenant Data : ', res);
+
+    this.TenantCell = res.values[1].cell;
+    console.log('Teanant Info Elect : '+res.values[1].meterno)
+    console.log('Teanant Info Water : '+res.values[1].watermeterno)
+    console.log("this.Resource : "+this.Resource)
+
+        if(this.Resource=="Electricity")
+        {
+          console.log('Resource is electricity')
+          this.MeterNum = res.values[1].meterno;
+        }
+        else
+        {
+          console.log('Resource is water')
+          if(res.values[1].watermeterno!="null")
+          {
+            this.MeterNum = res.values[1].watermeterno; //That's it, : 1 more let me show you
+          }
+        }
+   }).catch(e => {
+    console.log('Error getting tenant data : ', e);
+   });
+
+
+   /*
    this.sqlite.create({
      name: 'data.db',
      location: 'default'
@@ -105,7 +137,7 @@ export class CreditPage implements OnInit {
        })
          .catch(e => console.log(e));
      })
-     .catch(e => console.log(e));
+     .catch(e => console.log(e));*/
   }
 
   Enable()
@@ -115,25 +147,31 @@ export class CreditPage implements OnInit {
 
   public openWithInAppBrowser(url : string)
   {
+    //this is not workin, you can continue.ok
       this.Guid=uuidv4();
       console.log("Guid before Credit Currency : "+this.Guid);  
 
       this.plt.ready().then(()=>{
         console.log("Browser platform is ready")
       let target = "_blank";
-      const browser =this.theInAppBrowser.create(url,target);
-      browser.on('loadstart').subscribe((e) => { 
+      const browser =this.theInAppBrowser.create(url,target,'location=no,clearcache=yes,clearsessioncache=yes,hideurlbar=yes');
+      browser.on('loadstop').subscribe((e) => { 
           console.log("load start Url : "+e.url);
-          if (e.url.includes("https://www.google.com/"))
+          if (this.plt.is('ios'))
           {
-            console.log('URL after : '+e.url);
-            browser.close();
-            this.TokenMade=false;
-            this.CreditCurrency();
-          }
-          else if(e.url.includes("https://www.speedtest.net"))
-          {
-            browser.close();
+
+            console.log("In App Browser platform is IOS");
+            if (e.url.includes("http://czone.webvend.co.za/Ignite/ignitelogo.png"))
+              {
+                console.log('URL after : '+e.url);
+                browser.close();
+                this.TokenMade=false;
+                this.CreditCurrency();
+              }
+              else if(e.url.includes("http://czone.webvend.co.za/Ignite/ignitelogoError.png"))
+              {
+                browser.close();
+              }
           }
           console.log("load End Url : "+e.url);
         });
@@ -157,7 +195,7 @@ export class CreditPage implements OnInit {
     //console.log("DateTime : "+dateTime.toString().replace(/\s+/g, ''));
     this.transactionID = "D"+dateTime.toString().replace(/\s+/g, '').replace(":","").replace(":","").replace("/","").replace("/","").replace(",","");
     console.log("TransactionID : "+this.transactionID);
-    var OriginalHash = "ESA-IGN-001ZAZAR"+this.Currency1+this.transactionID+this.transactionID+this.MeterNum+"https://www.speedtest.nethttps://www.google.comfalseBovwWaF1K4By0HuISdjsnZgrkNv4Vrmv".toLowerCase( );
+    var OriginalHash = "ESA-IGN-001ZAZAR"+this.Currency1+this.transactionID+this.transactionID+this.MeterNum+"http://czone.webvend.co.za/Ignite/ignitelogoError.pnghttp://czone.webvend.co.za/Ignite/ignitelogo.pngfalseBovwWaF1K4By0HuISdjsnZgrkNv4Vrmv".toLowerCase( );
     var HashString = OriginalHash.toLowerCase();
     console.log("HashString"+HashString);
     var HashCheck=sha512.sha512(HashString);
@@ -165,7 +203,7 @@ export class CreditPage implements OnInit {
 
     //var url = "https://pay.ozow.com?SiteCode=GLO-EKH-001&CountryCode=ZA&CurrencyCode=ZAR&Amount="+this.Currency1+"&TransactionReference="+this.transactionID+"&BankReference="+this.transactionID+"&SuccessUrl=https://www.example.com/success&IsTest=false&HashCheck="+HashCheck+"";
     //VAR-VAR-017
-    var url = "https://pay.ozow.com?SiteCode=ESA-IGN-001&CountryCode=ZA&CurrencyCode=ZAR&Amount="+this.Currency1+"&TransactionReference="+this.transactionID+"&BankReference="+this.transactionID+"&Customer="+this.MeterNum+"&CancelUrl=https://www.speedtest.net&SuccessUrl=https://www.google.com&IsTest=false&HashCheck="+HashCheck+"";
+    var url = "https://pay.ozow.com?SiteCode=ESA-IGN-001&CountryCode=ZA&CurrencyCode=ZAR&Amount="+this.Currency1+"&TransactionReference="+this.transactionID+"&BankReference="+this.transactionID+"&Customer="+this.MeterNum+"&CancelUrl=http://czone.webvend.co.za/Ignite/ignitelogoError.png&SuccessUrl=http://czone.webvend.co.za/Ignite/ignitelogo.png&IsTest=false&HashCheck="+HashCheck+"";
 
     console.log("Url : "+url);
 
@@ -255,23 +293,20 @@ export class CreditPage implements OnInit {
     console.log("In Get Resource Info before");
     this.plt.ready().then(()=>{
      console.log("In Get Resource Info");
-     this.sqlite.create({
-     name: 'data.db',
-     location: 'default'
-    })
-     .then((db: SQLiteObject) => {
- 
-       db.executeSql("Select * from Resource", [])
-       .then((data:any) =>
-       {
-         console.log('Meter Resource');
-         console.log('Message : '+data.rows.item(0).Resource); 
-         this.Resource= data.rows.item(0).Resource
-         this.LastTokenSuccessfullInfo(data.rows.item(0).Resource)
-       })
-         .catch(e => console.log('wwww'+e));
+
+     CapacitorSQLite.query({database: this.dbname, statement: "Select * from ResourceNew where id=1", values: []})
+     .then(res => {
+       console.log('Values for resources NEW are: ', res.values[1].Resource);
+
+      this.Resource= res.values[1].Resource
+      //I update resource to either "Electricity" or "Water" but
+      console.log("Resource is: "+res.values[1].Resource);
+      this.LastTokenSuccessfullInfo(res.values[1].Resource)
+      this.GetTenantInfo();
      })
-     .catch(e => console.log('eee'+e));
+     .catch(e => {
+       console.log("Error : ", e);
+     })
     })
     console.log('here')
   }
@@ -281,6 +316,25 @@ export class CreditPage implements OnInit {
     console.log("In LastTokenSuccessfullInfo before");
     this.plt.ready().then(()=>{
      console.log("In LastTokenSuccessfullInfo after");
+
+      CapacitorSQLite.query({database: this.dbname, statement: "Select * from TokenHistory where Resource='"+Resource+"'", values: []})
+      .then(res => {
+        console.log('Data from Token History: ', res);
+
+        if(res.values[1].TokenMade == "False")
+          {
+           console.log("TokenNotMade")
+           this.Currency1 = res.values[1].Currency;
+           this.Guid = res.values[1].Guid;
+           this.TokenFailed = false;
+           this.ShowConfirm = true;
+           this.TokenMade = true;
+          }// Done now? or should we chec first? 
+      }).catch(e => {
+        console.log('Erorr getting data from token history: ', e);
+      });
+
+      /*
      this.sqlite.create({
      name: 'data.db',
      location: 'default'
@@ -305,7 +359,7 @@ export class CreditPage implements OnInit {
        })
          .catch(e => console.log("LastTokenSuccessfullInfo err1"));
      })
-     .catch(e => console.log("LastTokenSuccessfullInfo err2"));
+     .catch(e => console.log("LastTokenSuccessfullInfo err2"));*/
     })
   }
 
@@ -351,81 +405,6 @@ export class CreditPage implements OnInit {
     this.MeterNum="04111111110";
   }
 
-  InsertTransactionData(UserID,AppTransactionID,BankTransactionID,Bank,Amount,OzowResponse,kwh,MeterNo,Resource)
-  {
-    try
-    {
-      //console.log("GetMeterInfo");
-      this.ClearCredit = this.httpClient.get("http://192.168.100.84/TidService3/api/EstateMobileAppVendingInsertTransactions?UserID="+UserID+"&AppTransactionID="+AppTransactionID+"&BankTransactionID="+BankTransactionID+"&Bank="+Bank+"&Amount="+Amount+"&OzowResponse="+OzowResponse+"&kwh=2.00&MeterNo=04111111110&ResourceType=Electricity");
-      this.ClearCredit.subscribe((data) => 
-      {
-        this.LocalClearCredit = Object.values(data);
-        var stringifiedData = JSON.stringify(data);
-        var parsedData = JSON.parse(stringifiedData);
-        //this.localUser = data;
-        //console.log('my data constructor: ', data);
-
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
-
-        //console.log("Meter Info");
-
-        var qp = []
-        for (var i of parsedData)
-        {
-          //qp.push(i.quantity_produced);
-          //console.log(i);
-          //console.log(i.unitMeterNumber);
-          //console.log(i.waterMeterNumber);
-          this.MeterNum=i.unitMeterNumber;
-
-        } 
-      });
-    }
-    catch(e)
-    {
-      //console.log('Error Clearing Credit : '+e)
-    }
-  }
-
-  GetUserMeterData(UserID)
-  {
-    try
-    {
-      //console.log("GetMeterInfo");
-      this.ClearCredit = this.httpClient.get("http://192.168.100.84/TidService3/api/GetEstateUsersMeter?UserID="+UserID+"");
-      this.ClearCredit.subscribe((data) => 
-      {
-        this.LocalClearCredit = Object.values(data);
-        var stringifiedData = JSON.stringify(data);
-        var parsedData = JSON.parse(stringifiedData);
-        //this.localUser = data;
-        //console.log('my data constructor: ', data);
-
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
-
-        //console.log("Meter Info");
-
-        var qp = []
-        for (var i of parsedData)
-        {
-          //qp.push(i.quantity_produced);
-          //console.log(i);
-          //console.log(i.unitMeterNumber);
-          //console.log(i.waterMeterNumber);
-          this.MeterNum=i.unitMeterNumber;
-
-        } 
-      });
-    }
-    catch(e)
-    {
-      //console.log('Error Clearing Credit : '+e)
-    }
-  }
 
   /*Validation()
   {
@@ -442,51 +421,6 @@ export class CreditPage implements OnInit {
   {
     //console.log("Contacts Clicked");
     this.router.navigateByUrl('/contact');
-  }
-
-
-  CheckMeterRights() 
-  {
-    try
-    {
-      //console.log("In check meter rights");
-      this.ClearCredit = this.httpClient.get("http://192.168.100.84/TidService3/api/MeterRights?MeterNum="+this.MeterNum+"&PermissionGroupID="+this.PermissionGroupID+"");
-      this.ClearCredit.subscribe((data) => 
-      {
-        this.LocalClearCredit = Object.values(data);
-        var stringifiedData = JSON.stringify(data);
-        var parsedData = JSON.parse(stringifiedData);
-        //this.localUser = data;
-        //console.log('my data constructor: ', data);
-
-        console.log("Meter Info");
-
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
-        if(parsedData=="Has Meter Rights" || this.userRole=="Administrator")
-        {
-          this.HasMeterRights=true;
-          //console.log("Has Meter Rights");
-          //this.GetMeterInfo(this.MeterNum);
-          this.GetMeterInfoFake(this.MeterNum);
-        }
-        else
-        {
-          //console.log("Has No Meter Rights");
-          this.presentMeterRightsAlert();
-          this.HasMeterRights=false;
-          //this.SGC = "";
-          //this.TI = "";
-          //this.KRN = "";
-        }
-  
-      });
-    }
-    catch(e)
-    {
-      //console.log('Error Clearing Credit : '+e)
-    }
   }
 
   ngOnInit() {
@@ -765,34 +699,6 @@ export class CreditPage implements OnInit {
     }
   }
 
-  UpdateUsersUnitID()
-  {
-    try
-    {
-      //console.log("UpdateUsersUnitID");
-      //console.log("http://192.168.100.84/TidService3/api/UpdateUsersUnitID?UserID="+this.UserID+"&UnitID="+this.unitID+"");
-      this.ClearCredit = this.httpClient.get("http://192.168.100.84/TidService3/api/UpdateUsersUnitID?UserID="+this.UserID+"&UnitID="+this.unitID+"");
-      this.ClearCredit.subscribe((data) => 
-      {
-        this.LocalClearCredit = Object.values(data);
-        var stringifiedData = JSON.stringify(data);
-        var parsedData = JSON.parse(stringifiedData);
-        //this.localUser = data;
-        //console.log('my data constructor: ', data);
-
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
-
-        //console.log("Meter Info");
-      });
-    }
-    catch(e)
-    {
-      //console.log('Error Clearing Credit : '+e)
-    }
-  }
-
   GetMeterInfoFake(MeterNum)
   {
     this.SGC = "008137";
@@ -803,45 +709,6 @@ export class CreditPage implements OnInit {
     this.unitID = "1";
 
     this.presentAreYouSureFake();
-  }
-
-  CheckIfIgniteMeter2()
-  {
-    //console.log("CheckIfIgniteMeter()");
-    //console.log("http://services.webvend.co.za/MobileAppService/api/CheckIfIgniteMeter?MeterNo="+this.MeterNum+"");
-    try
-    {
-      
-      this.ClearCredit = this.httpClient.get("http://services.webvend.co.za/MobileAppService/api/CheckIfIgniteMeter?MeterNo="+this.MeterNum+"");
-      this.ClearCredit.subscribe((data) => 
-      {
-        this.LocalClearCredit = Object.values(data);
-        var stringifiedData = JSON.stringify(data);
-        var parsedData = JSON.parse(stringifiedData);
-        //this.localUser = data;
-        //console.log('my data constructor: ', data);
- 
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
-        //console.log(parsedData.length);
- 
-        if(parsedData=="Success")
-        {
-          //this.GetMeterInfo(this.MeterNum)
-          this.CheckReff();
-        }
-        else
-        {
-          this.presentNotIgniteMeter();
-        }
- 
-      });
-    }
-    catch(e)
-    {
-      //console.log('Error Clearing Credit : '+e)
-    }
   }
 
   CheckIfIgniteMeter()
@@ -867,8 +734,15 @@ export class CreditPage implements OnInit {
  
         if(parsedData=="Success")
         {
-          this.GetMeterInfo(this.MeterNum)
-          this.CheckReff();
+          //this.GetMeterInfo(this.MeterNum)
+          if(this.Currency1>=30)
+          {
+            this.CheckReff();
+          }
+          else
+          {
+            this.presentMinPurchase();
+          }
         }
         else
         {
@@ -1076,8 +950,18 @@ export class CreditPage implements OnInit {
 
   TokenMadeApi()
   {
+    //MM here
     this.plt.ready().then(()=>{
-    this.sqlite.create({
+
+      CapacitorSQLite.execute({database: this.dbname, statements: "update TokenHistory set TokenMade='True' where Resource='"+this.Resource+"'"})
+      .then(res => {
+        console.log('Resource updated successfully');
+      })
+      .catch(e => {
+        console.log("Error : ", e);
+      })
+
+    /*this.sqlite.create({
      name: 'data.db',
      location: 'default'
      })
@@ -1086,15 +970,24 @@ export class CreditPage implements OnInit {
        db.executeSql("update TokenHistory set TokenMade='True' where Resource='"+this.Resource+"'", [])
          .then(() => console.log('Token History Table Created'))
      })
-     .catch(e => console.log("Error CreateTokenTable"));
+     .catch(e => console.log("Error CreateTokenTable"));*/
     })
   }
 
   FailedToken(MeterNo:string,Currency:any,Guid:string)
   {
+    //MM here
     this.plt.ready().then(()=>{
     console.log("update TokenHistory set MeterNo='"+MeterNo+"',Currency='"+Currency+"',Guid='"+Guid+"',TokenMade='False' where Resource='"+this.Resource+"'");
-    this.sqlite.create({
+
+    CapacitorSQLite.execute({database: this.dbname, statements: "update TokenHistory set MeterNo='"+MeterNo+"',Currency='"+Currency+"',Guid='"+Guid+"',TokenMade='False' where Resource='"+this.Resource+"'"})
+      .then(res => {
+        console.log('Resource updated successfully');
+      })
+      .catch(e => {
+        console.log("Error : ", e);
+      })
+    /*this.sqlite.create({
      name: 'data.db',
      location: 'default'
      })
@@ -1103,50 +996,20 @@ export class CreditPage implements OnInit {
        db.executeSql("update TokenHistory set MeterNo='"+MeterNo+"',Currency='"+Currency+"',Guid='"+Guid+"',TokenMade='False' where Resource='"+this.Resource+"'", [])
          .then(() => console.log('Token History Table Created'))
      })
-     .catch(e => console.log("Error CreateTokenTable"));
+     .catch(e => console.log("Error CreateTokenTable"));*/
     })
   }
 
-  CreditUnits()
+  async presentMinPurchase()
   {
-    //console.log("In CreditUnits");
-    //console.log("this.Units 2 "+this.Units.toString().replace(',','.')); 
-    //console.log("In Credit Units 2 "+this.Units);
-    try
-    {
-      this.ClearCredit = this.httpClient.get("http://192.168.100.84/TidService3/api/CreditUnits?NoTokens=1&MeterNo="+this.MeterNum+"&SGC="+this.SGC+"&KRN="+this.KRN+"&TI="+this.TI+"&Units="+this.Units.toString()+"&Resource="+this.Resource+"&UserName="+this.UserName+"&Password="+this.Password+"");
-      this.ClearCredit.subscribe((data) => 
-      {
-        this.LocalClearCredit = Object.values(data);
-        var stringifiedData = JSON.stringify(data);
-        var parsedData = JSON.parse(stringifiedData);
-        //this.localUser = data;
-        //console.log('my data constructor: ', data);
-
-        //console.log(this.LocalClearCredit);
-        //console.log(stringifiedData);
-        //console.log(parsedData);
-
-        //console.log("Length :"+stringifiedData.length);
-
-        this.Token = stringifiedData.substring(0,5) + "-" +stringifiedData.substring(5,9) + "-" + stringifiedData.substring(9,13) + "-" + stringifiedData.substring(13,17) + "-" +stringifiedData.substring(17,21);
-
-        //console.log("got response");
-        this.gotResponse=false;
-        this.TokenMade = false;
-        this.TokenMessage = this.Token.toString().replace('"','');
-        this.kwh = this.Units.toFixed(2).toString()+" kWh.";
-        this.Units = Number(this.Units.toFixed(2).toString());
-        this.Message = "Please enter token: "+this.Token+" into Meter: "+this.MeterNum+" to perform credit of "+this.Units.toString()+" kWh."
-        //console.log("Token : "+this.Message);
-        this.InsertMessage();
-
-      });
-    }
-    catch(e)
-    {
-      //console.log('Error Clearing Credit : '+e)
-    }
+    const alert = await this.alertController.create({
+      header: 'Minimum Purchase is R30',
+      subHeader: '',
+      message: 'Please purchase for R30 or more.',
+      buttons: ['OK']
+    });
+ 
+    await alert.present();
   }
   
   async presentWaterMeterAlert()

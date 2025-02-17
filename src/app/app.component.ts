@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController,Platform } from '@ionic/angular';
 import { SQLite, SQLiteObject } from '@ionic-native/sqlite/ngx';
+import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 
 @Component({
   selector: 'app-root',
@@ -12,6 +13,7 @@ export class AppComponent {
   resource:string="None";
   ElectColor:any;
   WaterColor:any;
+  dbname = "ignitemobile";
 
   public appPages = [
     { title: 'Credit', url: '/credit', icon: 'cash' },
@@ -87,18 +89,28 @@ export class AppComponent {
 
   UpdateResource(Resource:any)
   {
-    console.log("In Update Resource :"+Resource);
+    //that simple, let me do that for you, 
+    console.log("In Update ResourceNew :"+Resource);
     this.platform.ready().then(()=>{
-      console.log('in update resource pt ready')
-    this.sqlite.create({
-      name: 'data.db',
-      location: 'default'
-    }).then((db: SQLiteObject) => {
-      console.log('In')
-        db.executeSql("Update Resource set Resource = '"+Resource+"'", []).then(() =>{
-          console.log("Resource update in DB");
-        }).catch(e => console.log('www '+e));
-      }).catch(e => console.log('AAA '+e));
+      console.log('in update resourceNew pt ready')
+
+      CapacitorSQLite.execute({database: this.dbname, statements: "Update ResourceNew set Resource = '"+Resource+"' where id=1"})
+      .then(res => {
+        console.log('ResourceNew updated successfully');
+      })
+      .catch(e => {
+        console.log("Error : ", e);
+      })
+
+    // this.sqlite.create({
+    //   name: 'data.db',
+    //   location: 'default'
+    // }).then((db: SQLiteObject) => {
+    //   console.log('In')
+    //     db.executeSql("Update Resource set Resource = '"+Resource+"'", []).then(() =>{
+    //       console.log("Resource update in DB");
+    //     }).catch(e => console.log('www '+e));
+    //   }).catch(e => console.log('AAA '+e));
     })
     console.log('Not sure resource updated');
   }

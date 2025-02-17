@@ -28,13 +28,9 @@
 
         <ion-item [hidden]="CreditTypeCurrency">
           <ion-label position="floating" [hidden]="CreditTypeCurrency">Currency : </ion-label>
-          <ion-input [(ngModel)]="Currency1" type="number"></ion-input>
+          <ion-input [(ngModel)]="Currency1" type="number" [readonly]="RegenerateToken"></ion-input>
         </ion-item>
       </ion-list>
-      <ion-item [hidden]="true"> 
-        <ion-label position="floating">Units : </ion-label>
-        <ion-input [(ngModel)]="Units" type="number" ></ion-input>
-      </ion-item>
 
     </ion-card-content>
   </ion-card>
